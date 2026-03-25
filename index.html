@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DP Bitmask – Lý thuyết & Bài tập</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:    #0f1f3d;
+    --blue:    #1a5fb4;
+    --blue-lt: #e8f0fd;
+    --teal:    #0f6e56;
+    --teal-lt: #e1f5ee;
+    --purple:  #534ab7;
+    --purp-lt: #eeedfe;
+    --amber:   #854f0b;
+    --amb-lt:  #faeeda;
+    --coral:   #993c1d;
+    --cor-lt:  #faece7;
+    --green:   #3b6d11;
+    --grn-lt:  #eaf3de;
+    --red:     #a32d2d;
+    --red-lt:  #fcebeb;
+    --gray:    #5f5e5a;
+    --gray-lt: #f1efe8;
+    --muted:   #9a9790;
+    --border:  #e2e0d8;
+    --text:    #1c1b18;
+    --bg:      #faf9f6;
+    --code-bg: #f4f3ef;
+    --code-fg: #1a5fb4;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR NAV ─────────────────────────────────────────────── */
+  nav {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--navy);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 0 20px;
+    z-index: 100;
+    overflow-y: auto;
+  }
+  .nav-logo {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.35);
+    padding: 0 24px 20px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    margin-bottom: 16px;
+  }
+  .nav-logo span { color: #fff; display: block; font-size: 17px; letter-spacing: .02em; }
+  nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 24px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: rgba(255,255,255,.5);
+    text-decoration: none;
+    transition: all .18s;
+    border-left: 2px solid transparent;
+  }
+  nav a:hover, nav a.active {
+    color: #fff;
+    border-left-color: #5b9ef8;
+    background: rgba(255,255,255,.06);
+  }
+  nav a .num {
+    width: 20px; height: 20px;
+    background: rgba(255,255,255,.08);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    flex-shrink: 0;
+  }
+  nav a.active .num { background: #1a5fb4; color: #fff; }
+
+  /* ── MAIN LAYOUT ─────────────────────────────────────────────── */
+  main {
+    margin-left: 220px;
+    padding: 0 48px 80px;
+    max-width: calc(220px + 860px);
+  }
+
+  /* ── HERO ────────────────────────────────────────────────────── */
+  .hero {
+    padding: 64px 0 48px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 56px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '01';
+    position: absolute;
+    right: -10px; top: 10px;
+    font-family: var(--font-head);
+    font-size: 160px;
+    font-weight: 800;
+    color: rgba(26,95,180,.06);
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+  }
+  .hero-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: var(--blue-lt);
+    padding: 4px 12px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-family: var(--font-head);
+    font-size: clamp(42px, 6vw, 64px);
+    font-weight: 800;
+    line-height: 1.05;
+    color: var(--navy);
+    letter-spacing: -.02em;
+    margin-bottom: 14px;
+  }
+  .hero h1 em { color: var(--blue); font-style: normal; }
+  .hero p {
+    font-size: 16px;
+    color: var(--gray);
+    max-width: 540px;
+    line-height: 1.65;
+  }
+  .hero-stats {
+    display: flex; gap: 32px;
+    margin-top: 28px;
+  }
+  .stat {
+    display: flex; flex-direction: column;
+  }
+  .stat-val {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .stat-lbl { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+  /* ── SECTION ──────────────────────────────────────────────────── */
+  section {
+    margin-bottom: 60px;
+    scroll-margin-top: 24px;
+  }
+  .section-head {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 22px;
+  }
+  .section-num {
+    width: 36px; height: 36px;
+    background: var(--navy);
+    color: #fff;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  section h2 {
+    font-family: var(--font-head);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: -.01em;
+  }
+  section h3 {
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 20px 0 8px;
+  }
+  section p { margin-bottom: 12px; color: var(--text); }
+
+  /* ── CARDS GRID ───────────────────────────────────────────────── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 20px 0;
+  }
+  .card {
+    border-radius: 10px;
+    padding: 16px 18px;
+    border: 1px solid transparent;
+  }
+  .card-title {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .card ul { list-style: none; padding: 0; }
+  .card ul li {
+    font-size: 12.5px;
+    line-height: 1.6;
+    padding-left: 14px;
+    position: relative;
+  }
+  .card ul li::before {
+    content: '›';
+    position: absolute; left: 2px;
+    font-weight: 700;
+  }
+  .card.blue  { background: var(--blue-lt);  border-color: #c2d9f8; color: var(--blue); }
+  .card.blue  ul li::before { color: var(--blue); }
+  .card.teal  { background: var(--teal-lt);  border-color: #b0e0d2; color: var(--teal); }
+  .card.teal  ul li::before { color: var(--teal); }
+  .card.purple{ background: var(--purp-lt);  border-color: #c9c4f0; color: var(--purple); }
+  .card.purple ul li::before { color: var(--purple); }
+
+  /* ── TABLE ────────────────────────────────────────────────────── */
+  .table-wrap { overflow-x: auto; margin: 16px 0; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--navy); color: #fff; }
+  thead th {
+    padding: 11px 16px;
+    font-family: var(--font-head);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  tbody tr:nth-child(even) { background: var(--gray-lt); }
+  tbody tr:hover { background: var(--blue-lt); }
+  tbody td {
+    padding: 10px 16px;
+    font-size: 13.5px;
+    border-top: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  td code, th code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: rgba(26,95,180,.1);
+    color: var(--blue);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* ── BIT VISUAL ───────────────────────────────────────────────── */
+  .bit-demo {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .bit-label {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--gray);
+  }
+  .bits { display: flex; gap: 10px; align-items: flex-end; }
+  .bit-box {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .bit-idx { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+  .bit-val {
+    width: 48px; height: 48px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+    border: 1.5px solid;
+    cursor: default;
+    transition: transform .15s;
+  }
+  .bit-val:hover { transform: scale(1.05); }
+  .bit-val.on  { background: var(--blue-lt); color: var(--blue); border-color: var(--blue); }
+  .bit-val.off { background: var(--gray-lt); color: var(--muted); border-color: var(--border); }
+  .bit-elem { font-size: 11px; font-weight: 600; }
+  .bit-elem.on  { color: var(--blue); }
+  .bit-elem.off { color: var(--muted); }
+  .bit-result {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--teal);
+    font-weight: 700;
+    padding-left: 4px;
+  }
+
+  /* ── CODE BLOCK ───────────────────────────────────────────────── */
+  .code-wrap {
+    background: #0f1f3d;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 16px 0;
+    border: 1px solid rgba(255,255,255,.06);
+  }
+  .code-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px;
+    background: rgba(255,255,255,.04);
+    border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+  .code-lang {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,.4);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .code-dots { display: flex; gap: 6px; }
+  .code-dots span {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .code-dots span:nth-child(1) { background: #ff5f57; }
+  .code-dots span:nth-child(2) { background: #febc2e; }
+  .code-dots span:nth-child(3) { background: #28c840; }
+  pre {
+    padding: 18px 20px;
+    overflow-x: auto;
+    tab-size: 4;
+  }
+  pre code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: #c9d1d9;
+    background: none;
+    padding: 0;
+    border-radius: 0;
+  }
+  .kw  { color: #ff7b72; }
+  .tp  { color: #79c0ff; }
+  .fn  { color: #d2a8ff; }
+  .cm  { color: #8b949e; font-style: italic; }
+  .nm  { color: #f0883e; }
+  .st  { color: #a5d6ff; }
+  .op  { color: #ff7b72; }
+
+  /* ── DP FORMULA BOX ───────────────────────────────────────────── */
+  .dp-box {
+    background: var(--purp-lt);
+    border: 1.5px solid #c9c4f0;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 16px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .dp-box::before {
+    content: 'DP';
+    position: absolute;
+    right: 16px; top: 12px;
+    font-family: var(--font-mono);
+    font-size: 36px;
+    font-weight: 700;
+    color: rgba(83,74,183,.1);
+    line-height: 1;
+    user-select: none;
+  }
+  .dp-box-title {
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin-bottom: 12px;
+  }
+  .dp-state {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  .dp-state .hl { color: var(--purple); }
+  .dp-desc { font-size: 14px; color: var(--gray); margin-bottom: 14px; }
+  .dp-formula {
+    background: rgba(83,74,183,.07);
+    border-left: 3px solid var(--purple);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--code-fg);
+  }
+  .dp-cond { font-size: 12px; color: var(--gray); margin-top: 6px; font-style: italic; }
+
+  /* ── PROBLEM TABLE ───────────────────────────────────────────── */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--font-head);
+    white-space: nowrap;
+  }
+  .badge.easy   { background: var(--grn-lt);  color: var(--green); }
+  .badge.medium { background: var(--amb-lt);  color: var(--amber); }
+  .badge.hard   { background: var(--red-lt);  color: var(--red); }
+  .key-hint {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--blue);
+    background: var(--blue-lt);
+    padding: 2px 8px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+
+  /* ── SOS VISUAL ──────────────────────────────────────────────── */
+  .sos-box {
+    background: var(--teal-lt);
+    border: 1.5px solid #b0e0d2;
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin: 14px 0;
+  }
+  .sos-box .formula-line {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--teal);
+    margin-bottom: 6px;
+  }
+  .sos-box p { font-size: 13.5px; color: var(--gray); margin: 0; }
+
+  /* ── SUMMARY TABLE ───────────────────────────────────────────── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .summary-item {
+    background: var(--gray-lt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .summary-item .s-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .summary-item .s-val {
+    font-size: 13.5px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .summary-item .s-val code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--blue);
+    background: var(--blue-lt);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  /* ── FOOTER ──────────────────────────────────────────────────── */
+  footer {
+    margin-left: 220px;
+    padding: 20px 48px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* ── ANIMATIONS ──────────────────────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(16px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  .fade-up { animation: fadeUp .5s ease both; }
+  .delay-1 { animation-delay: .08s; }
+  .delay-2 { animation-delay: .16s; }
+  .delay-3 { animation-delay: .24s; }
+
+  /* ── RESPONSIVE ──────────────────────────────────────────────── */
+  @media (max-width: 860px) {
+    nav { display: none; }
+    main, footer { margin-left: 0; padding: 0 20px 60px; }
+    .cards { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .hero::before { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── NAV ────────────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-logo">
+    Lý thuyết<span>DP Bitmask</span>
+  </div>
+  <a href="#intro"    class="active"><span class="num">01</span>Giới thiệu</a>
+  <a href="#bitops"          ><span class="num">02</span>Phép toán bit</a>
+  <a href="#tsp"             ><span class="num">03</span>TSP – Bài toán mẫu</a>
+  <a href="#sos"             ><span class="num">04</span>SOS DP</a>
+  <a href="#problems"        ><span class="num">05</span>Bài tập</a>
+  <a href="#summary"         ><span class="num">06</span>Tóm tắt</a>
+</nav>
+
+<!-- ── MAIN ───────────────────────────────────────────────────── -->
+<main>
+
+  <!-- HERO -->
+  <div class="hero fade-up">
+    <div class="hero-tag">Competitive Programming · Algorithms</div>
+    <h1>DP <em>Bitmask</em></h1>
+    <p>Quy hoạch động trên tập hợp con — biểu diễn trạng thái bằng bit, giải các bài toán tổ hợp khó trong O(2ᴺ).</p>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-val">O(2ᴺ·N²)</span><span class="stat-lbl">Độ phức tạp TSP</span></div>
+      <div class="stat"><span class="stat-val">N ≤ 20</span><span class="stat-lbl">Giới hạn thực tế</span></div>
+      <div class="stat"><span class="stat-val">9</span><span class="stat-lbl">Bài tập kèm theo</span></div>
+    </div>
+  </div>
+
+  <!-- 1. GIỚI THIỆU -->
+  <section id="intro">
+    <div class="section-head fade-up">
+      <div class="section-num">01</div>
+      <h2>DP Bitmask là gì?</h2>
+    </div>
+    <p class="fade-up">
+      DP Bitmask dùng một <strong>số nguyên</strong> để biểu diễn trạng thái của một tập hợp con —
+      mỗi bit 0/1 tương ứng với việc phần tử đó <em>có</em> hay <em>không có</em> trong tập.
+      Kỹ thuật này cho phép duyệt toàn bộ 2ᴺ tập con một cách hiệu quả.
+    </p>
+    <div class="cards fade-up delay-1">
+      <div class="card blue">
+        <div class="card-title">Điều kiện áp dụng</div>
+        <ul>
+          <li>N nhỏ (N ≤ 20)</li>
+          <li>Trạng thái = tập con đã dùng</li>
+          <li>Có tính tối ưu con</li>
+        </ul>
+      </div>
+      <div class="card teal">
+        <div class="card-title">Dấu hiệu nhận biết</div>
+        <ul>
+          <li>"Thăm mỗi phần tử đúng 1 lần"</li>
+          <li>"Phân công không trùng lặp"</li>
+          <li>"Cover tất cả điều kiện"</li>
+        </ul>
+      </div>
+      <div class="card purple">
+        <div class="card-title">Độ phức tạp</div>
+        <ul>
+          <li>Thời gian: O(2ᴺ × N²)</li>
+          <li>Bộ nhớ: O(2ᴺ × N)</li>
+          <li>Max thực tế: N ≤ 18–20</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PHÉP TOÁN BIT -->
+  <section id="bitops">
+    <div class="section-head fade-up">
+      <div class="section-num">02</div>
+      <h2>Các phép toán bit cơ bản</h2>
+    </div>
+    <p>Với mask <strong>M</strong> và bit thứ <strong>i</strong> (đếm từ 0):</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Phép toán</th>
+            <th>Cú pháp C++</th>
+            <th>Ý nghĩa</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Kiểm tra bit i</td><td><code>(M >> i) &amp; 1</code></td><td>Trả về 1 nếu bit thứ i đang bật</td></tr>
+          <tr><td>Bật bit i</td><td><code>M | (1 &lt;&lt; i)</code></td><td>Thêm phần tử i vào tập</td></tr>
+          <tr><td>Tắt bit i</td><td><code>M &amp; ~(1 &lt;&lt; i)</code></td><td>Xóa phần tử i khỏi tập</td></tr>
+          <tr><td>Đảo bit i</td><td><code>M ^ (1 &lt;&lt; i)</code></td><td>Toggle trạng thái phần tử i</td></tr>
+          <tr><td>Đếm số bit 1</td><td><code>__builtin_popcount(M)</code></td><td>Số phần tử trong tập</td></tr>
+          <tr><td>Tập đầy đủ N phần tử</td><td><code>(1 &lt;&lt; N) - 1</code></td><td>Tất cả N bit đều bật</td></tr>
+          <tr><td>Duyệt tập con của M</td><td><code>sub=(sub-1)&amp;M</code></td><td>Liệt kê mọi tập con (trừ rỗng)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Ví dụ: N = 4, mask = <code>0110</code> → tập {B, C}</h3>
+    <div class="bit-demo">
+      <span class="bit-label">mask = 0110</span>
+      <div class="bits">
+        <div class="bit-box">
+          <span class="bit-idx">bit 3</span>
+          <div class="bit-val off">0</div>
+          <span class="bit-elem off">D</span>
+        </div>
+        <div class="bit-box">
+          <span class="bit-idx">bit 2</span>
+          <div class="bit-val on">1</div>
+          <span class="bit-elem on">C ✓</span>
+        </div>
+        <div class="bit-box">
+          <span class="bit-idx">bit 1</span>
+          <div class="bit-val on">1</div>
+          <span class="bit-elem on">B ✓</span>
+        </div>
+        <div class="bit-box">
+          <span class="bit-idx">bit 0</span>
+          <div class="bit-val off">0</div>
+          <span class="bit-elem off">A</span>
+        </div>
+      </div>
+      <span class="bit-result">→ tập {B, C}</span>
+    </div>
+
+    <h3>Duyệt tất cả tập con của mask M</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <span class="code-lang">C++</span>
+      </div>
+      <pre><code><span class="cm">// Duyệt tất cả tập con khác rỗng của mask M</span>
+<span class="kw">for</span> (<span class="tp">int</span> sub = M; sub > <span class="nm">0</span>; sub = (sub - <span class="nm">1</span>) & M) {
+    <span class="cm">// xử lý sub</span>
+}
+<span class="cm">// sub = 0 là tập rỗng — xử lý riêng nếu cần</span></code></pre>
+    </div>
+    <p style="font-size:13.5px;color:var(--gray);">Độ phức tạp tổng khi duyệt qua tất cả mask và mọi tập con: <strong>O(3ᴺ)</strong> — vì mỗi bit có 3 trạng thái.</p>
+  </section>
+
+  <!-- 3. TSP -->
+  <section id="tsp">
+    <div class="section-head">
+      <div class="section-num">03</div>
+      <h2>Bài toán kinh điển: TSP</h2>
+    </div>
+    <p>
+      Cho N thành phố và ma trận khoảng cách <code>d[i][j]</code>. Tìm hành trình xuất phát
+      từ thành phố 0, đi qua <strong>tất cả thành phố đúng 1 lần</strong>, rồi về 0 với
+      tổng đường đi nhỏ nhất.
+    </p>
+
+    <div class="dp-box">
+      <div class="dp-box-title">Định nghĩa trạng thái DP</div>
+      <div class="dp-state"><span class="hl">dp[mask][i]</span></div>
+      <div class="dp-desc">= chi phí nhỏ nhất để đi qua đúng tập thành phố <strong>mask</strong>, kết thúc tại thành phố <strong>i</strong></div>
+      <div class="dp-formula">dp[mask | (1&lt;&lt;j)][j] = min(dp[mask | (1&lt;&lt;j)][j], dp[mask][i] + d[i][j])</div>
+      <div class="dp-cond">Điều kiện: j chưa thuộc mask, và i đang thuộc mask</div>
+    </div>
+
+    <h3>Độ phức tạp</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Chiều</th><th>Giá trị</th><th>Giải thích</th></tr></thead>
+        <tbody>
+          <tr><td>Thời gian</td><td><code>O(2ᴺ × N²)</code></td><td>2ᴺ trạng thái mask × N nút kết thúc × N bước chuyển</td></tr>
+          <tr><td>Bộ nhớ</td><td><code>O(2ᴺ × N)</code></td><td>Bảng dp[mask][i]</td></tr>
+          <tr><td>Giới hạn N</td><td>≤ 20</td><td>N=20 → ~20M trạng thái, ~80MB bộ nhớ</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Code C++ đầy đủ</h3>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <span class="code-lang">C++ · TSP Bitmask DP</span>
+      </div>
+      <pre><code><span class="kw">#include</span> <span class="st">&lt;bits/stdc++.h&gt;</span>
+<span class="kw">using namespace</span> std;
+
+<span class="kw">const</span> <span class="tp">int</span> INF = <span class="nm">1e9</span>;
+<span class="tp">int</span> n, d[<span class="nm">20</span>][<span class="nm">20</span>];
+<span class="tp">int</span> dp[<span class="nm">1</span> << <span class="nm">20</span>][<span class="nm">20</span>];
+
+<span class="tp">int</span> <span class="fn">main</span>() {
+    cin >> n;
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="nm">0</span>; i < n; i++)
+        <span class="kw">for</span> (<span class="tp">int</span> j = <span class="nm">0</span>; j < n; j++)
+            cin >> d[i][j];
+
+    <span class="cm">// Khởi tạo toàn bộ bảng DP với INF</span>
+    <span class="kw">for</span> (<span class="kw">auto</span>&amp; row : dp) fill(row, row + n, INF);
+    dp[<span class="nm">1</span>][<span class="nm">0</span>] = <span class="nm">0</span>;  <span class="cm">// xuất phát tại thành phố 0</span>
+
+    <span class="kw">for</span> (<span class="tp">int</span> mask = <span class="nm">1</span>; mask < (<span class="nm">1</span> << n); mask++) {
+        <span class="kw">for</span> (<span class="tp">int</span> i = <span class="nm">0</span>; i < n; i++) {
+            <span class="kw">if</span> (dp[mask][i] == INF) <span class="kw">continue</span>;
+            <span class="kw">if</span> (!(mask & (<span class="nm">1</span> << i))) <span class="kw">continue</span>;
+            <span class="kw">for</span> (<span class="tp">int</span> j = <span class="nm">0</span>; j < n; j++) {
+                <span class="kw">if</span> (mask & (<span class="nm">1</span> << j)) <span class="kw">continue</span>;  <span class="cm">// j đã đi rồi</span>
+                <span class="tp">int</span> nm = mask | (<span class="nm">1</span> << j);
+                dp[nm][j] = min(dp[nm][j], dp[mask][i] + d[i][j]);
+            }
+        }
+    }
+
+    <span class="tp">int</span> full = (<span class="nm">1</span> << n) - <span class="nm">1</span>, ans = INF;
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="nm">1</span>; i < n; i++)
+        ans = min(ans, dp[full][i] + d[i][<span class="nm">0</span>]);  <span class="cm">// về lại thành phố 0</span>
+
+    cout << ans << <span class="st">"\n"</span>;
+}</code></pre>
+    </div>
+  </section>
+
+  <!-- 4. SOS DP -->
+  <section id="sos">
+    <div class="section-head">
+      <div class="section-num">04</div>
+      <h2>Sum over Subsets (SOS) DP</h2>
+    </div>
+    <p>
+      Tính <code>f[mask] = Σ g[sub]</code> với mọi <strong>sub</strong> là tập con của <strong>mask</strong>,
+      trong <strong>O(N × 2ᴺ)</strong> thay vì O(3ᴺ).
+    </p>
+
+    <div class="sos-box">
+      <div class="formula-line">f[mask] = Σ g[sub]  ∀ sub ⊆ mask</div>
+      <p>Ý tưởng: xét từng bit một — nếu bit i bật trong mask, cộng thêm giá trị của mask với bit i tắt.</p>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <span class="code-lang">C++ · SOS DP</span>
+      </div>
+      <pre><code><span class="cm">// Khởi tạo</span>
+<span class="kw">for</span> (<span class="tp">int</span> mask = <span class="nm">0</span>; mask < (<span class="nm">1</span> << N); mask++)
+    dp[mask] = g[mask];
+
+<span class="cm">// SOS DP — O(N × 2^N)</span>
+<span class="kw">for</span> (<span class="tp">int</span> i = <span class="nm">0</span>; i < N; i++)
+    <span class="kw">for</span> (<span class="tp">int</span> mask = <span class="nm">0</span>; mask < (<span class="nm">1</span> << N); mask++)
+        <span class="kw">if</span> (mask & (<span class="nm">1</span> << i))
+            dp[mask] += dp[mask ^ (<span class="nm">1</span> << i)];
+
+<span class="cm">// Sau khi chạy: dp[mask] = Σ g[sub] với mọi sub ⊆ mask</span></code></pre>
+    </div>
+  </section>
+
+  <!-- 5. BÀI TẬP -->
+  <section id="problems">
+    <div class="section-head">
+      <div class="section-num">05</div>
+      <h2>Danh sách bài tập</h2>
+    </div>
+    <p>9 bài từ dễ đến khó — mỗi bài kèm key idea để định hướng cách giải.</p>
+
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead>
+          <tr><th>Mức</th><th>Bài toán</th><th>Key idea</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge easy">Dễ</span></td>
+            <td><strong>1. Đếm tập con có tổng = K</strong></td>
+            <td><span class="key-hint">dp[mask] = tổng phần tử trong mask</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge easy">Dễ</span></td>
+            <td><strong>2. Maximum AND subset</strong></td>
+            <td><span class="key-hint">Duyệt bit từ cao xuống thấp (greedy)</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge medium">TB</span></td>
+            <td><strong>3. Assignment Problem</strong><br><small style="color:var(--muted)">N người, N việc, chi phí assign[i][j]</small></td>
+            <td><span class="key-hint">dp[mask] = chi phí assign công việc trong mask</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge medium">TB</span></td>
+            <td><strong>4. Shortest Hamiltonian Path</strong></td>
+            <td><span class="key-hint">TSP variant — bỏ bước quay về điểm xuất phát</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge medium">TB</span></td>
+            <td><strong>5. LC-1125: Smallest Sufficient Team</strong></td>
+            <td><span class="key-hint">dp[mask_skills] = nhóm nhỏ nhất cover đủ kỹ năng</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge medium">TB</span></td>
+            <td><strong>6. LC-691: Stickers to Spell Word</strong></td>
+            <td><span class="key-hint">dp[mask] = số sticker ít nhất</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge hard">Khó</span></td>
+            <td><strong>7. Sum over Subsets (SOS) DP</strong></td>
+            <td><span class="key-hint">f[mask] = Σg[sub] mọi sub⊆mask, O(N·2ᴺ)</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge hard">Khó</span></td>
+            <td><strong>8. Graph Coloring</strong><br><small style="color:var(--muted)">Số màu ít nhất cho đồ thị N đỉnh</small></td>
+            <td><span class="key-hint">dp[mask] = true nếu mask là independent set</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge hard">Khó</span></td>
+            <td><strong>9. Steiner Tree</strong></td>
+            <td><span class="key-hint">dp[mask][v] = cây nối terminal mask, gốc tại v</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:28px">Lộ trình học đề xuất</h3>
+    <ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <li style="font-size:14px">Bắt đầu với <strong>TSP</strong> — nắm vững cấu trúc <code>dp[mask][i]</code></li>
+      <li style="font-size:14px">Luyện <strong>Assignment Problem</strong> — cơ chế tương tự nhưng đơn giản hơn</li>
+      <li style="font-size:14px">Thử <strong>LeetCode 1125 &amp; 691</strong> để áp dụng vào bài toán thực tế</li>
+      <li style="font-size:14px">Học <strong>SOS DP</strong> — kỹ thuật tối ưu tính tổng tập con</li>
+      <li style="font-size:14px">Tiến tới <strong>Graph Coloring</strong> và <strong>Steiner Tree</strong> khi đã vững</li>
+    </ol>
+  </section>
+
+  <!-- 6. TÓM TẮT -->
+  <section id="summary">
+    <div class="section-head">
+      <div class="section-num">06</div>
+      <h2>Tóm tắt nhanh</h2>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="s-label">Biểu diễn</div>
+        <div class="s-val">Bit i = 1 &nbsp;↔&nbsp; phần tử i có trong tập</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Giới hạn N</div>
+        <div class="s-val">N ≤ 20 (thực tế N ≤ 18 nếu lưu <code>dp[2ᴺ][N]</code>)</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Trạng thái DP</div>
+        <div class="s-val"><code>dp[mask]</code> hoặc <code>dp[mask][i]</code> tùy bài</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Template TSP</div>
+        <div class="s-val"><code>dp[mask|(1&lt;&lt;j)][j] = min(...)</code></div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Duyệt tập con</div>
+        <div class="s-val"><code>for(sub=M; sub&gt;0; sub=(sub-1)&amp;M)</code></div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">SOS DP</div>
+        <div class="s-val">O(N·2ᴺ) — tính tổng trên tất cả tập con</div>
+      </div>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:28px;font-style:italic">— Chúc bạn luyện tập tốt! —</p>
+  </section>
+
+</main>
+
+<footer>
+  <span>DP Bitmask – Lý thuyết &amp; Bài tập</span>
+  <span>Competitive Programming</span>
+</footer>
+
+<script>
+  // Active nav on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const links = document.querySelectorAll('nav a');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach(s => obs.observe(s));
+
+  // Fade-up on scroll
+  const fadeEls = document.querySelectorAll('.fade-up');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.style.animationPlayState = 'running'; });
+  }, { threshold: 0.1 });
+  fadeEls.forEach(el => {
+    el.style.animationPlayState = 'paused';
+    io.observe(el);
+  });
+</script>
+
+</body>
+</html>
